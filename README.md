@@ -1,6 +1,8 @@
 # 🔐 Raspberry Pi Pico RFID Access Control System
 
 A complete RFID access control project for the Raspberry Pi Pico using the MFRC522 reader, an SSD1306 OLED display, a servo motor for the door lock, and an RGB LED with buzzer for user feedback.
+<img width="912" height="1157" alt="rfidCover" src="https://github.com/user-attachments/assets/1a911023-81b6-489f-af85-50c691980664" />
+
 
 ## ✨ Features
 
