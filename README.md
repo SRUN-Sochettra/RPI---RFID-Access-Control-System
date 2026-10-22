@@ -1,81 +1,89 @@
-# 🔐 Raspberry Pi Pico RFID Access Control System
+# Pico RFID Access Control
 
-A complete RFID access control project for the Raspberry Pi Pico using the MFRC522 reader, an SSD1306 OLED display, a servo motor for the door lock, and an RGB LED with buzzer for user feedback.
-<img width="912" height="1157" alt="rfidCover" src="https://github.com/user-attachments/assets/1a911023-81b6-489f-af85-50c691980664" />
+**A MicroPython hardware prototype combining RFID scanning, a servo lock demonstration and local event logging.**
 
+Built for Raspberry Pi Pico with an MFRC522 reader, a 128×64 SSD1306 I2C display, RGB indicators and a PWM buzzer. The application checks a local UID allowlist, displays access feedback and moves a servo for an authorised scan.
 
-## ✨ Features
+This is an educational prototype, not a certified physical-security system. Do not use it to secure occupied premises or safety-critical equipment. Source inspection is not proof of electrical, mechanical or access-control reliability.
 
-- **RFID Authentication**: Reads MIFARE Classic 1K tags.
-- **OLED Display**: Shows system status, lock state, and user greetings.
-- **Servo Lock**: Physically simulates a door locking/unlocking mechanism.
-- **Feedback System**: RGB LED indicators and PWM-based buzzer tones (Success/Error melodies).
-- **Access Logging**: Saves all granted and denied attempts to an `access.log` file on the Pico.
-- **Admin Mode**: Add new cards dynamically at runtime by scanning a Master Card (no code changes needed!).
-- **Power Management**: OLED and LEDs turn off automatically after 10 seconds of inactivity to save power.
-- **Anti-Spam**: Cooldown mechanism prevents rapid repeated scanning of the same card.
-- **Fault Tolerant**: Handles OLED I2C disconnections or RFID SPI glitches gracefully.
+![Original project cover](https://github.com/user-attachments/assets/1a911023-81b6-489f-af85-50c691980664)
 
-## 🧰 Hardware Requirements
+The existing cover link is retained from the original README; its image and availability were not checked in this refresh.
 
-1. Raspberry Pi Pico (or Pico W)
-2. MFRC522 RFID Module
-3. SSD1306 OLED Display (I2C, 128x64)
-4. SG90 Micro Servo
-5. Active or Passive Buzzer
-6. Common Cathode RGB LED (or 3 separate LEDs)
-7. 3x 220Ω - 330Ω Resistors (for LEDs to protect GPIO pins)
-8. Jumper wires & Breadboard
+## Features in the supplied source
 
-## 🔌 Wiring Schematic & Pinout
+- UID-based authorisation using a JSON user list, with configured defaults as fallback.
+- Servo commands for locked/unlocked positions and a configured three-second open interval.
+- OLED status, coloured indicators and distinct buzzer sequences.
+- Master-card enrolment with a ten-second scan window.
+- Granted/denied event records in `access.log`.
+- OLED and indicator inactivity handling after ten seconds.
+- Repeated-scan suppression based on the last UID and a three-second interval.
 
-| Component | Pin Name | Pico GPIO | Physical Pin | Notes |
-|-----------|----------|-----------|--------------|-------|
-| **RGB LED** | Red | GP0 | 1 | Use 330Ω resistor |
-| | Green | GP1 | 2 | Use 330Ω resistor |
-| | Blue | GP2 | 4 | Use 330Ω resistor |
-| | GND | GND | 3 | |
-| **MFRC522** | MISO | GP4 | 6 | SPI0 RX |
-| | CS (SDA) | GP5 | 7 | SPI0 CSn |
-| | SCK | GP6 | 9 | SPI0 SCK |
-| | MOSI | GP7 | 10 | SPI0 TX |
-| | RST | GP22 | 29 | |
-| | 3.3V | 3V3 | 36 | **Strictly 3.3V!** |
-| | GND | GND | 38 | |
-| **OLED** | SDA | GP8 | 11 | I2C0 SDA |
-| | SCL | GP9 | 12 | I2C0 SCL |
-| | VCC | 3V3 | 36 | |
-| | GND | GND | 38 | |
-| **Buzzer** | Signal | GP15 | 20 | |
-| | GND | GND | 23 | |
-| **Servo** | PWM | GP16 | 21 | |
-| | VCC | VBUS (5V) | 40 | Servos typically need 5V |
-| | GND | GND | 38 | |
+The inactivity feature does not put the whole microcontroller into deep sleep. The cooldown tracks the most recent UID, not an independent timer for every card. Master-card scans increment the in-memory scan count but are not written as granted/denied events.
 
-> **⚠️ Hardware Safety Note:** Always use current-limiting resistors (e.g., 330Ω) between the Pico's GPIO pins and the RGB LED pins. Drawing too much current can permanently damage the Pico. The MFRC522 operates strictly on 3.3V logic; do not connect its VCC to 5V.
+## How access is decided
 
-## 🚀 Setup & Installation
+`user_manager.is_authorized(uid)` checks the UID only and returns an authorisation flag and stored name. A name read from card block 1 is used for display when available; it is not an additional authorisation factor. A failed block-authentication attempt can still return a UID for allowlist checking.
 
-1. **Install MicroPython**: Flash your Raspberry Pi Pico with the latest MicroPython UF2 firmware.
-2. **VS Code Setup**: We recommend using VS Code with the **MicroPico** extension.
-3. **Upload Files**: Upload all `.py` files to your Pico's root directory:
-   - `main.py`, `config.py`, `access_log.py`, `user_manager.py`
-   - `mfrc522.py`, `ssd1306.py`
-4. **Run**: Restart the Pico or run `main.py`.
+The master UID is handled before ordinary access checking and enters enrolment rather than the normal unlock path. Enrolment uses card text or a generated display name. There is no removal menu or separate enrolment confirmation.
 
-## 📂 Project Structure
+## Hardware configuration
 
-- `main.py` - Core execution loop, state management, UI updates, and power management.
-- `config.py` - Pin definitions, system parameters, and default users.
-- `user_manager.py` - Manages persistent users via `users.json`.
-- `access_log.py` - Module to read/write the `access.log` file on the Pico.
-- `test_simulation.py` - Unit tests for the authentication logic.
+These are **GPIO numbers from config.py**, not a verified wiring diagram or physical header pin numbers:
 
-## 🛠️ Operating Instructions
+| Function | Configured GPIO |
+| --- | --- |
+| Red / green / blue indicators | GP0 / GP1 / GP2 |
+| MFRC522 MISO / CS / SCK / MOSI / RST | GP4 / GP5 / GP6 / GP7 / GP22 |
+| OLED SDA / SCL | GP8 / GP9 |
+| Buzzer signal | GP15 |
+| Servo signal | GP16 |
 
-- **Normal Use**: Scan a registered card to unlock the door. The system goes to sleep after 10s of inactivity.
-- **Adding a new user (Admin Mode)**: 
-  1. Scan the designated Master Card (defined in `config.py` as `ADMIN_CARD_UID`).
-  2. The OLED will say "ADMIN MODE" and the LED will turn purple.
-  3. You have 10 seconds to scan a brand new card. It will automatically be registered and saved to `users.json`.
-- **Servo angles**: Change `SERVO_LOCKED_ANGLE` and `SERVO_UNLOCKED_ANGLE` in `config.py` if your physical door mount requires different rotation.
+The application configures I2C0 at 400 kHz, OLED address 0x3C, servo PWM at 50 Hz and locked/unlocked angles of 0°/90°. The reader driver defaults to SPI0. Confirm the actual modules, voltage/current requirements, grounding, protection and power arrangement against their manufacturer documentation before connecting anything. The previous direct servo-power suggestion is not retained as a validated design. No electrical or mechanical tests were performed here.
+
+## Run on the board
+
+The original setup uses MicroPython and VS Code with MicroPico. Use firmware compatible with your board; no firmware version is pinned or verified in this export.
+
+Review `config.py` and replace the sample master/default-user entries with your own demo cards. The supplied values are public example configuration, not secrets. Upload these runtime modules to the board's filesystem root:
+
+```text
+main.py
+config.py
+access_log.py
+user_manager.py
+mfrc522.py
+ssd1306.py
+```
+
+Restart the board or run main.py using your board tooling. Do not upload test_simulation.py as an application dependency. No pip requirements file or network service is used by these runtime modules. This refresh did not flash, upload or execute firmware.
+
+## Files and persistence
+
+| File | Role |
+| --- | --- |
+| [main.py](main.py) | Hardware initialisation, scan loop, enrolment and feedback |
+| [config.py](config.py) | Pins, timing, servo angles and sample access configuration |
+| [user_manager.py](user_manager.py) | UID lookup and JSON writes |
+| [access_log.py](access_log.py) | Local event records and line-count-based scan total |
+| [mfrc522.py](mfrc522.py) | Bundled RFID driver |
+| [ssd1306.py](ssd1306.py) | Bundled OLED driver |
+
+`users.json` is created on an enrolment write; missing or invalid JSON falls back to configured users. Writes replace the file directly, without an atomic-replacement or recovery mechanism. `add_user` currently reports success even when `save_users` returns false. The screen's success message therefore does not establish durable enrolment.
+
+`access.log` stores UIDs and names in plain text. Timestamps use the board's local clock; no clock synchronisation is supplied. Logging failures are printed, not made a prerequisite for unlocking. No log rotation, storage limit or retention policy is implemented.
+
+## Tests and known limits
+
+The supplied test_simulation.py is stale: its three tests call main.is_authorized(uid, name), which is not defined. Current authorisation is in user_manager.py and does not validate a card name. Do not present these tests as passing coverage.
+
+Additional source concerns include an undefined driver method on the third UID cascade path, incomplete RFID initialisation recovery and block-read paths that can return no card after successful authentication. The code attempts to lock on caught errors, but this does not establish fail-safe behaviour during power loss, actuator failure or startup faults.
+
+All supplied Python files were parsed with CPython's AST parser during this refresh. That checks syntax only, not MicroPython compatibility, hardware operation or behavioural correctness. No unit tests, board execution or physical access scenarios were run.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [refresh notes](docs/repository-refresh.md).
+
+## Licence
+
+No licence file is included in the supplied export. This refresh assigns none and does not establish redistribution rights or provenance for the bundled drivers or cover image.
